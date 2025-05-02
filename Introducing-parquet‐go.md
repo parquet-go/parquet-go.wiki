@@ -12,28 +12,27 @@ Our primary method for extending our storage window is to switch the data file f
 
 The usual suspects for data storage - Protobuf, JSON, CSV, and traditional relational databases (sqlite, MySQL) - all encode all of the data for a single row in a contiguous place in memory. That is, if your schema looks something like
 
+```
 user_id int64
-
 email varchar
-
 name varchar
-
+```
   
 
 The data for some rows will be stored on disk more or less like this.
 
+```
 1|kevin@example.com|Kevin Burke|2|dominic@example.com|Dominic West|3|wendell@example.com|Wendell Pierce
-
-  
+```
 
 I'm simplifying a bit, and each storage format will have different delimiters and storage tricks, but that's the basic idea. The advantage to doing it this way is, when you write a row, you can write all of the data to a single place in memory, and if you need to retrieve an entire row, you only need to read in one place.
 
 With columnar storage, you store all of the data in each column separately. So the data would look something like this:
 
+```
 1|2|3|kevin@example.com|dominic@example.com|wendell@example.com|Kevin Burke|Dominic West|Wendell Pierce
-
+```
   
-
 It's the same length. What's the point of that? Well, when you put similarly typed data together, you can enable several useful optimizations.
 
 #### 1. Run length encoding
