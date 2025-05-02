@@ -1,5 +1,7 @@
 ## Introducing parquet-go, a new high performance Go library for compressing and storing data
 
+By Kevin Burke, Twilio Segment
+
 Segment makes heavy use of an in-house tracing storage system called TraceDB. We built our own tracing solution because we process a lot of data, and existing solutions were too expensive in terms of cost (third parties) or time (implementing, maintaining, and suggesting improvements for existing tooling). We also place a high priority on storing every trace instead of sampling, to be able to determine whether an event was rare or did not occur at all.
 
 Currently we use [a log structured merge tree](https://en.wikipedia.org/wiki/Log-structured_merge-tree) to store data on disk. An LSM tree is a useful storage system for allowing good levels of performance with high volumes of writes. Individual tracing spans are marshaled to Protobuf before being stored in the tree.
