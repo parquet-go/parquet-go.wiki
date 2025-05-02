@@ -47,10 +47,7 @@ This has the biggest benefit if all of the numbers are close to zero, which lead
 
 #### 3. Delta encoding
 
-Instead of storing each number, store the difference between the last number and the current number. So if your dataset is distributed around a mean, the stored numbers will be distributed around zero instead, which allows them to be stored more efficiently with variable length encoding above. Even our trivial example
-
--   an incrementing sequence of integers - gets transformed into 1, 1, 1, which means that each value is shorter to store with variable length encoding.
-    
+Instead of storing each number, store the difference between the last number and the current number. So if your dataset is distributed around a mean, the stored numbers will be distributed around zero instead, which allows them to be stored more efficiently with variable length encoding above. Even our trivial example - an incrementing sequence of integers - gets transformed into 1, 1, 1, which means that each value is shorter to store with variable length encoding.
 
 #### 4. Dictionary encoding
 
@@ -84,31 +81,22 @@ We wrote it because we believed the existing Go libraries did not offer complete
 
 For the past few weeks we've been benchmarking the library against simple files read and written in the test suite, and against existing Parquet files that we have at Segment. These have helped us identify the areas that are most in need of performance improvements.
 
-In many cases, the fact that the data repeats allows us to use SIMD (single instruction, multiple data) assembler instructions. For example, [here's some assembler logic](https://github.com/segmentio/parquet-go/blob/main/internal/bits/min_amd64.s#L248-L307) to retrieve the lowest unsigned integer from an array of unsigned integers. These are the key instructions:
+In many cases, the fact that the data repeats allows us to use SIMD (single instruction, multiple data) assembler instructions. For example, [here's some assembler logic](https://github.com/parquet-go/parquet-go/blob/main/internal/bits/min_amd64.s#L248-L307) to retrieve the lowest unsigned integer from an array of unsigned integers. These are the key instructions:
 
+```
 // Move 64 8-byte unsigned integers into the given register
-
 VMOVDQU64 (AX)(SI*8), Z1
-
 VMOVDQU64 64(AX)(SI*8), Z2
-
 VMOVDQU64 128(AX)(SI*8), Z3
-
 VMOVDQU64 192(AX)(SI*8), Z4
 
 // Find the minimum uint value in the first two arguments and store it in
-
 // the third argument
-
 VPMINUQ Z1, Z2, Z5
-
 VPMINUQ Z3, Z4, Z6
-
 VPMINUQ Z5, Z6, Z1
-
 VPMINUQ Z1, Z0, Z0
-
-  
+```
 
 Roughly, we are taking the first 64 integers and putting them into Z1, the next 64 into Z2, etc. Then the VPMINUQ instructions do a knockout bracket of minimums - finding the minimum of Z1, Z2, Z3, and Z4, and then comparing the minimum value there to the previous smallest value (stored in Z0).
 
@@ -125,45 +113,28 @@ Bloom filters are supported natively in Parquet at the beginning of a stream of 
 ## Example Usage
 
 Here's how you'd write structured data to a file, using the same struct tags
-
 style as Go uses for JSON and XML data.
 
-  
-
+```go
 type Contact struct {
-
-Name string `parquet:"name"`
-
-PhoneNumber string `parquet:"phoneNumber,optional,zstd"`
-
+    Name string `parquet:"name"`
+    PhoneNumber string `parquet:"phoneNumber,optional,zstd"`
 }
-
   
 
 type AddressBook struct {
-
-Owner string `parquet:"owner,zstd"`
-
-OwnerPhoneNumbers []string `parquet:"ownerPhoneNumbers,gzip"`
-
-Contacts []Contact `parquet:"contacts"`
-
+    Owner string `parquet:"owner,zstd"`
+    OwnerPhoneNumbers []string `parquet:"ownerPhoneNumbers,gzip"`
+    Contacts []Contact `parquet:"contacts"`
 }
-
-  
 
 f, _ := os.Create("data.parquet")
 
 writer := parquet.NewWriter(f)
-
 rows := []AddressBook{
-
-{Owner: "UserA", Contacts: []Contact{
-
-{Name: "Alice", PhoneNumber: "+15505551234"},
-
-{Name: "Bob"},
-
+    {Owner: "UserA", Contacts: []Contact{
+    {Name: "Alice", PhoneNumber: "+15505551234"},
+    {Name: "Bob"},
 }},
 
 // Add more rows here.
@@ -177,8 +148,7 @@ if err := writer.Write(row); err != nil { log.Fatal(err) }
 }
 
 if err := writer.Close(); err != nil { log.Fatal(err) }
-
-  
+```  
 
 And here’s how you would read that data back out of the file:
 
